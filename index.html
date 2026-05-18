@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Woora - Investment Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .hidden { display: none !important; }
+        .nav-active { background-color: #1e3a8a; color: white; border-radius: 8px; }
+        
+        /* Print Receipt Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #print-receipt-area, #print-receipt-area * { visibility: visible; }
+            #print-receipt-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; }
+            #main-app, #login-page { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= 1. SECURE LOGIN PAGE ================= -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center bg-slate-900">
+        <div class="bg-white p-10 rounded-2xl shadow-2xl w-96">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-900 text-white rounded-full flex items-center justify-center text-2xl font-bold mx-auto mb-3">W</div>
+                <h1 class="text-3xl font-bold text-gray-800">WOORA</h1>
+                <p class="text-sm text-gray-500">Secure Management System</p>
+            </div>
+            <div id="login-error" class="hidden text-red-500 text-sm mb-4 text-center font-semibold">Invalid ID or Password!</div>
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Admin ID / Email</label>
+                <input id="login-id" type="text" value="founder@woora.com" class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 bg-gray-50" placeholder="founder@woora.com">
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Password</label>
+                <input id="login-pass" type="password" value="WooraAdmin2026" class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 bg-gray-50" placeholder="********">
+            </div>
+            <button onclick="login()" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-3 px-4 rounded-lg transition duration-200">
+                Secure Login <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= 2. MAIN APP DASHBOARD ================= -->
+    <div id="main-app" class="hidden flex h-screen overflow-hidden">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-xl flex flex-col justify-between z-10 relative">
+            <div>
+                <div class="p-6 text-center border-b">
+                    <h2 class="text-2xl font-bold text-blue-900">WOORA <span class="text-sm text-gray-500 font-normal block">Management Panel</span></h2>
+                </div>
+                <nav class="p-4 space-y-1">
+                    <button onclick="navigate('dashboard')" id="nav-dashboard" class="w-full text-left px-4 py-3 nav-active transition font-medium"><i class="fas fa-home w-6"></i> Dashboard</button>
+                    <button onclick="navigate('database')" id="nav-database" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-database w-6"></i> All Investors Data</button>
+                    <button onclick="navigate('investors')" id="nav-investors" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-user-plus w-6"></i> Add New Investor</button>
+                    <button onclick="navigate('calculation')" id="nav-calculation" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-calculator w-6"></i> Co. Calculation</button>
+                    <button onclick="navigate('returns')" id="nav-returns" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-hand-holding-usd w-6"></i> Investor Returns</button>
+                    <button onclick="navigate('referrals')" id="nav-referrals" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-ranking-star w-6"></i> Referral Ranking</button>
+                    <button onclick="navigate('growth')" id="nav-growth" class="w-full text-left px-4 py-3 text-gray-600 hover:bg-gray-100 rounded-lg transition font-medium"><i class="fas fa-chart-pie w-6"></i> Company Growth</button>
+                </nav>
+            </div>
+            <div class="p-4 border-t bg-gray-50">
+                <button onclick="alert('Account settings: Create Co-founder accounts here.')" class="w-full text-left px-4 py-2 text-blue-600 hover:bg-blue-100 rounded-lg font-medium mb-2"><i class="fas fa-user-shield w-6"></i> Admin Settings</button>
+                <button onclick="logout()" class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-100 rounded-lg font-medium"><i class="fas fa-sign-out-alt w-6"></i> Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col bg-slate-50 overflow-y-auto">
+            
+            <!-- Universal Search & Top Navbar -->
+            <header class="bg-white shadow-sm p-4 flex justify-between items-center sticky top-0 z-10">
+                <div class="flex-1 flex items-center bg-gray-100 rounded-lg px-4 py-2 max-w-2xl border focus-within:border-blue-500 focus-within:bg-white transition">
+                    <i class="fas fa-search text-gray-400"></i>
+                    <input type="text" class="bg-transparent border-none outline-none w-full ml-3 text-sm text-gray-700" placeholder="Global Search: ID, Name, Mobile or Month... (Editable Results)">
+                    <button class="text-blue-600 text-sm font-semibold ml-2 hover:underline">Search</button>
+                </div>
+                <div class="flex items-center space-x-4 ml-4">
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-gray-800">Founder</p>
+                        <p class="text-xs text-green-600"><i class="fas fa-circle text-[8px]"></i> Online</p>
+                    </div>
+                    <div class="h-10 w-10 rounded-full bg-blue-900 text-white flex items-center justify-center font-bold shadow-md cursor-pointer">F</div>
+                </div>
+            </header>
+
+            <div class="p-8">
+                
+                <!-- [1] DASHBOARD -->
+                <section id="sec-dashboard">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">Dashboard Overview</h2>
+                    <div class="grid grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500 hover:shadow-md transition">
+                            <p class="text-sm text-gray-500 font-semibold">Active Investors</p>
+                            <h3 class="text-3xl font-bold text-gray-800 mt-2">124</h3>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500 hover:shadow-md transition">
+                            <p class="text-sm text-gray-500 font-semibold">Active Shares</p>
+                            <h3 class="text-3xl font-bold text-gray-800 mt-2">350</h3>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-yellow-500 hover:shadow-md transition">
+                            <p class="text-sm text-gray-500 font-semibold">Pending Activations</p>
+                            <h3 class="text-3xl font-bold text-gray-800 mt-2">12</h3>
+                            <p class="text-xs text-gray-400 mt-1">Activates on 1st of next month</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-purple-500 hover:shadow-md transition">
+                            <p class="text-sm text-gray-500 font-semibold">Active Projects</p>
+                            <h3 class="text-3xl font-bold text-gray-800 mt-2">1</h3>
+                            <p class="text-xs text-gray-400 mt-1">Woora Fruits</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [2] ALL INVESTORS DATA (Database / Editable) -->
+                <section id="sec-database" class="hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Complete Investor Database</h2>
+                        <button onclick="navigate('investors')" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 text-sm"><i class="fas fa-plus"></i> Add New</button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-100 text-gray-600 border-b">
+                                <tr>
+                                    <th class="p-4 text-sm font-semibold">Inv ID</th>
+                                    <th class="p-4 text-sm font-semibold">Name & Mobile</th>
+                                    <th class="p-4 text-sm font-semibold">Join Date</th>
+                                    <th class="p-4 text-sm font-semibold">Activation Date</th>
+                                    <th class="p-4 text-sm font-semibold">Shares</th>
+                                    <th class="p-4 text-sm font-semibold">Status</th>
+                                    <th class="p-4 text-sm font-semibold text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Sample Data -->
+                                <tr class="border-b hover:bg-gray-50 transition">
+                                    <td class="p-4 text-sm font-bold text-blue-600">INV-001</td>
+                                    <td class="p-4 text-sm"><div>Rahim Uddin</div><div class="text-xs text-gray-500">01711XXXXXX</div></td>
+                                    <td class="p-4 text-sm">10/06/2026</td>
+                                    <td class="p-4 text-sm text-green-600 font-semibold">01/07/2026</td>
+                                    <td class="p-4 text-sm"><input type="number" value="2" class="w-16 border rounded p-1 text-center"></td>
+                                    <td class="p-4 text-sm">
+                                        <select class="border rounded p-1 text-xs bg-green-50 text-green-700 font-semibold outline-none">
+                                            <option>Active</option><option>Pending</option><option>Closed</option>
+                                        </select>
+                                    </td>
+                                    <td class="p-4 text-sm text-center">
+                                        <button class="bg-blue-100 text-blue-700 px-3 py-1 rounded hover:bg-blue-200 text-xs font-bold" onclick="alert('Data Saved Successfully!')">Save</button>
+                                    </td>
+                                </tr>
+                                <!-- Pending Data Example -->
+                                <tr class="border-b hover:bg-gray-50 transition bg-yellow-50">
+                                    <td class="p-4 text-sm font-bold text-blue-600">INV-002</td>
+                                    <td class="p-4 text-sm"><div>Karim Hasan</div><div class="text-xs text-gray-500">01822XXXXXX</div></td>
+                                    <td class="p-4 text-sm">15/05/2026</td>
+                                    <td class="p-4 text-sm text-yellow-600 font-semibold">01/06/2026</td>
+                                    <td class="p-4 text-sm"><input type="number" value="1" class="w-16 border rounded p-1 text-center"></td>
+                                    <td class="p-4 text-sm">
+                                        <select class="border rounded p-1 text-xs bg-yellow-100 text-yellow-800 font-semibold outline-none">
+                                            <option>Pending</option><option>Active</option><option>Closed</option>
+                                        </select>
+                                    </td>
+                                    <td class="p-4 text-sm text-center">
+                                        <button class="bg-blue-100 text-blue-700 px-3 py-1 rounded hover:bg-blue-200 text-xs font-bold" onclick="alert('Data Saved!')">Save</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- [3] ADD INVESTOR & PRINT RECEIPT -->
+                <section id="sec-investors" class="hidden">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">Create Investor Profile</h2>
+                    <div class="bg-white p-8 rounded-xl shadow-sm border">
+                        <form id="investor-form" class="grid grid-cols-2 gap-6">
+                            <div><label class="text-sm font-semibold text-gray-700">Investor Name *</label><input type="text" id="inv-name" class="w-full p-2 border rounded mt-1 bg-gray-50" placeholder="Full Name"></div>
+                            <div><label class="text-sm font-semibold text-gray-700">NID / Passport ID</label><input type="text" class="w-full p-2 border rounded mt-1 bg-gray-50"></div>
+                            <div><label class="text-sm font-semibold text-gray-700">Mobile Number *</label><input type="text" class="w-full p-2 border rounded mt-1 bg-gray-50"></div>
+                            <div><label class="text-sm font-semibold text-gray-700">Guardian / Emergency Mobile</label><input type="text" class="w-full p-2 border rounded mt-1 bg-gray-50"></div>
+                            <div class="col-span-2"><label class="text-sm font-semibold text-gray-700">Full Address</label><input type="text" class="w-full p-2 border rounded mt-1 bg-gray-50"></div>
+                            <div><label class="text-sm font-semibold text-gray-700">Referral By (Investor ID)</label><input type="text" class="w-full p-2 border rounded mt-1 bg-gray-50" placeholder="e.g. INV-015"></div>
+                            <div>
+                                <label class="text-sm font-semibold text-gray-700">Select Project *</label>
+                                <select class="w-full p-2 border rounded mt-1 bg-gray-50"><option>Woora Fruits</option><option disabled>Poultry Farm (Upcoming)</option></select>
+                            </div>
+                            <div><label class="text-sm font-semibold text-gray-700">Number of Shares *</label><input type="number" id="inv-shares" class="w-full p-2 border rounded mt-1 bg-gray-50" value="1"></div>
+                            <div>
+                                <label class="text-sm font-semibold text-gray-700">Joining Date *</label>
+                                <input type="date" id="inv-join-date" class="w-full p-2 border rounded mt-1 bg-gray-50" onchange="calculateActivationDates()">
+                            </div>
+                            
+                            <!-- Auto Calculated Dates Display -->
+                            <div class="col-span-2 bg-blue-50 p-4 rounded-lg border border-blue-100 flex justify-between items-center">
+                                <div>
+                                    <p class="text-xs text-blue-600 font-bold uppercase tracking-wide">System Logic (Auto-Generated)</p>
+                                    <p class="text-sm mt-1">Activation Date: <span id="disp-act-date" class="font-bold text-gray-800">DD/MM/YYYY</span> <span class="text-xs text-gray-500">(1st of next month)</span></p>
+                                    <p class="text-sm">First Return Date: <span id="disp-ret-date" class="font-bold text-gray-800">DD/MM/YYYY</span> <span class="text-xs text-gray-500">(1 month after activation)</span></p>
+                                </div>
+                            </div>
+                            
+                            <div class="col-span-2 mt-2 flex space-x-4">
+                                <button type="button" onclick="saveAndPrintReceipt()" class="bg-blue-900 text-white px-6 py-3 rounded-lg shadow-md hover:bg-blue-800 font-bold transition flex items-center">
+                                    <i class="fas fa-save mr-2"></i> Save & Generate Receipt
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- [4] COMPANY CALCULATION -->
+                <section id="sec-calculation" class="hidden">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">Company Calculation (40-20-40 Rule)</h2>
+                    <div class="bg-white p-8 rounded-xl shadow-sm border grid grid-cols-2 gap-10">
+                        <div>
+                            <h3 class="font-bold text-lg mb-4 text-blue-900 border-b pb-2">Input Monthly Data</h3>
+                            <label class="block text-sm font-semibold mb-1 text-gray-700">Select Month</label>
+                            <input type="month" class="w-full p-3 border rounded-lg mb-4 bg-gray-50">
+                            
+                            <label class="block text-sm font-semibold mb-1 text-gray-700">Total Project Revenue (BDT)</label>
+                            <input type="number" id="calc-revenue" class="w-full p-3 border rounded-lg mb-4 bg-gray-50" placeholder="Total Income">
+                            
+                            <label class="block text-sm font-semibold mb-1 text-gray-700">Total Project Cost (BDT)</label>
+                            <input type="number" id="calc-cost" class="w-full p-3 border rounded-lg mb-6 bg-gray-50" placeholder="Total Expenses">
+                            
+                            <button onclick="calculateProfit()" class="w-full bg-green-600 text-white px-4 py-3 rounded-lg shadow-md hover:bg-green-700 font-bold transition">Calculate Net Profit & Split</button>
+                        </div>
+                        
+                        <div class="bg-slate-50 p-6 rounded-xl border border-slate-200 shadow-inner">
+                            <h3 class="font-bold text-lg mb-4 text-blue-900 border-b pb-2">Distribution Result</h3>
+                            <div class="flex justify-between mb-4 items-center"><span class="font-bold text-gray-700">Net Profit:</span> <span id="res-net" class="text-2xl font-black text-green-600">0 BDT</span></div>
+                            
+                            <div class="bg-white p-4 rounded border mb-2 shadow-sm flex justify-between items-center">
+                                <span class="font-semibold text-gray-700 text-sm">Investors Pool (40%):</span> 
+                                <span id="res-inv" class="font-bold text-blue-700">0 BDT</span>
+                            </div>
+                            <div class="bg-white p-4 rounded border mb-2 shadow-sm flex justify-between items-center">
+                                <span class="font-semibold text-gray-700 text-sm">Company Reserve (20%):</span> 
+                                <span id="res-res" class="font-bold text-purple-700">0 BDT</span>
+                            </div>
+                            <div class="bg-white p-4 rounded border mb-2 shadow-sm flex justify-between items-center">
+                                <span class="font-semibold text-gray-700 text-sm">Founders & Core Team (40%):</span> 
+                                <span id="res-found" class="font-bold text-orange-600">0 BDT</span>
+                            </div>
+                            
+                            <div class="mt-4 text-xs text-gray-500 text-center bg-yellow-50 p-2 rounded border border-yellow-200">
+                                <i class="fas fa-info-circle text-yellow-600"></i> The Investor Pool (40%) will be equally divided among all active shares in the "Investor Returns" page.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [5] INVESTOR RETURNS -->
+                <section id="sec-returns" class="hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold text-gray-800">Monthly Returns Payment</h2>
+                        <div class="flex items-center space-x-3">
+                            <label class="text-sm font-semibold">Select Month:</label>
+                            <input type="month" class="p-2 border rounded-lg bg-white shadow-sm outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <table class="w-full text-left">
+                            <thead class="bg-blue-900 text-white">
+                                <tr>
+                                    <th class="p-3 text-sm">Inv ID</th>
+                                    <th class="p-3 text-sm">Name</th>
+                                    <th class="p-3 text-sm text-center">Shares</th>
+                                    <th class="p-3 text-sm">Profit Amt (Auto)</th>
+                                    <th class="p-3 text-sm">Paid Amt</th>
+                                    <th class="p-3 text-sm">Dues</th>
+                                    <th class="p-3 text-sm">Status (Editable)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-3 text-sm font-bold">INV-001</td>
+                                    <td class="p-3 text-sm">Rahim Uddin</td>
+                                    <td class="p-3 text-sm text-center"><span class="bg-gray-200 px-2 py-1 rounded font-bold">2</span></td>
+                                    <td class="p-3 text-sm font-bold text-green-600">4,000 BDT</td>
+                                    <td class="p-3 text-sm"><input type="number" value="4000" class="w-24 border rounded p-1 focus:border-blue-500 outline-none"></td>
+                                    <td class="p-3 text-sm font-bold text-gray-400">0</td>
+                                    <td class="p-3 text-sm">
+                                        <select class="border rounded p-1 text-xs bg-green-100 text-green-800 font-bold outline-none">
+                                            <option selected>Paid</option><option>Unpaid</option><option>Partial</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr class="border-b hover:bg-gray-50 bg-red-50">
+                                    <td class="p-3 text-sm font-bold">INV-002</td>
+                                    <td class="p-3 text-sm">Karim Hasan</td>
+                                    <td class="p-3 text-sm text-center"><span class="bg-gray-200 px-2 py-1 rounded font-bold">1</span></td>
+                                    <td class="p-3 text-sm font-bold text-green-600">2,000 BDT</td>
+                                    <td class="p-3 text-sm"><input type="number" value="0" class="w-24 border rounded p-1 border-red-300"></td>
+                                    <td class="p-3 text-sm font-bold text-red-500">2,000</td>
+                                    <td class="p-3 text-sm">
+                                        <select class="border rounded p-1 text-xs bg-red-100 text-red-800 font-bold outline-none">
+                                            <option>Paid</option><option selected>Unpaid</option><option>Partial</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="p-4 bg-gray-50 text-right">
+                            <button class="bg-blue-600 text-white px-6 py-2 rounded shadow hover:bg-blue-700 font-bold">Save All Payment Updates</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [6] REFERRAL RANKING -->
+                <section id="sec-referrals" class="hidden">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">Referral Leaderboard</h2>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <table class="w-full text-left">
+                            <thead class="bg-gradient-to-r from-purple-800 to-indigo-800 text-white">
+                                <tr>
+                                    <th class="p-4 text-sm font-bold">Rank Position</th>
+                                    <th class="p-4 text-sm font-bold">Referral By (ID) & Name</th>
+                                    <th class="p-4 text-sm font-bold text-center">New Investors Brought</th>
+                                    <th class="p-4 text-sm font-bold text-center">Free Shares Awarded</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b bg-yellow-50">
+                                    <td class="p-4 font-bold text-lg text-yellow-600"><i class="fas fa-trophy mr-2"></i> #1</td>
+                                    <td class="p-4 font-bold">INV-015 <span class="text-sm font-normal text-gray-500">(Abul Kalam)</span></td>
+                                    <td class="p-4 text-center font-bold text-xl">9</td>
+                                    <td class="p-4 text-center">
+                                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-bold">2 Shares</span>
+                                        <p class="text-xs text-gray-500 mt-1">Needs 3 more for next free share</p>
+                                    </td>
+                                </tr>
+                                <tr class="border-b">
+                                    <td class="p-4 font-bold text-gray-600">#2</td>
+                                    <td class="p-4 font-bold">INV-042 <span class="text-sm font-normal text-gray-500">(Sumon Ali)</span></td>
+                                    <td class="p-4 text-center font-bold text-xl">4</td>
+                                    <td class="p-4 text-center">
+                                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-bold">1 Share</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="p-4 text-sm font-semibold text-gray-600 bg-gray-50 border-t flex items-center">
+                            <i class="fas fa-info-circle text-blue-500 mr-2 text-lg"></i> Company Logic: Every 4 successful active referrals = 1 Free Share automatically granted from Company Reserve.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- [7] COMPANY GROWTH -->
+                <section id="sec-growth" class="hidden">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">Analytics & Growth</h2>
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border">
+                            <h3 class="font-bold text-center mb-4 text-gray-700 border-b pb-2">Investor Status Ratio</h3>
+                            <canvas id="investorChart" height="200"></canvas>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border">
+                            <h3 class="font-bold text-center mb-4 text-gray-700 border-b pb-2">MoM Return Growth</h3>
+                            <canvas id="growthChart" height="200"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= PRINTABLE RECEIPT (Hidden on Web, Visible on Print) ================= -->
+    <div id="print-receipt-area" class="hidden font-sans bg-white p-8 border-2 border-gray-800 max-w-2xl mx-auto mt-10 relative">
+        <!-- Logo / Header -->
+        <div class="text-center border-b-2 border-gray-800 pb-6 mb-6">
+            <h1 class="text-4xl font-black tracking-widest text-gray-900 uppercase">WOORA</h1>
+            <p class="text-md text-gray-600 font-semibold tracking-wider">OFFICIAL INVESTMENT RECEIPT</p>
+        </div>
+        
+        <div class="flex justify-between text-sm mb-8 font-semibold">
+            <div>Receipt No: <span class="text-red-600">WR-2026-001</span></div>
+            <div>Date of Issue: <span id="receipt-date">DD/MM/YYYY</span></div>
+        </div>
+
+        <div class="mb-8 text-lg leading-relaxed">
+            <p>This is to certify that Mr./Ms. <strong id="receipt-name" class="border-b border-black pb-1 uppercase px-2">____________________</strong> has officially joined <strong>WOORA</strong> as an investor.</p>
+            <br>
+            <p>Project Name: <strong>Woora Fruits</strong></p>
+            <p>Total Shares Acquired: <strong id="receipt-shares" class="text-xl">__</strong> Share(s)</p>
+        </div>
+
+        <div class="bg-gray-100 p-4 border border-gray-300 text-sm text-gray-700 text-center font-semibold mb-12">
+            Thank you for investing in WOORA. We are committed to growing together.
+        </div>
+
+        <!-- Signatures -->
+        <div class="flex justify-between mt-16 pt-8">
+            <div class="text-center w-48 border-t border-black pt-2 font-bold">Investor Signature</div>
+            <div class="text-center w-48 border-t border-black pt-2 font-bold relative">
+                <!-- Founder Signature Placeholder -->
+                <span class="absolute -top-10 left-10 font-signature text-2xl text-blue-800 italic opacity-80">Founder Sign</span>
+                Founder, WOORA
+            </div>
+        </div>
+    </div>
+
+    <!-- Javascript Logic -->
+    <script>
+        // --- 1. Login Authentication ---
+        function login() {
+            const id = document.getElementById('login-id').value;
+            const pass = document.getElementById('login-pass').value;
+            if(id === 'founder@woora.com' && pass === 'WooraAdmin2026') {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                initCharts(); // Initialize charts
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('login-page').classList.remove('hidden');
+        }
+
+        // --- 2. Navigation Control ---
+        function navigate(section) {
+            const sections = ['dashboard', 'database', 'investors', 'calculation', 'returns', 'referrals', 'growth'];
+            sections.forEach(s => {
+                document.getElementById(`sec-${s}`).classList.add('hidden');
+                document.getElementById(`nav-${s}`).classList.remove('nav-active', 'bg-blue-900', 'text-white');
+                document.getElementById(`nav-${s}`).classList.add('text-gray-600');
+            });
+            document.getElementById(`sec-${section}`).classList.remove('hidden');
+            document.getElementById(`nav-${section}`).classList.add('nav-active', 'text-white', 'bg-blue-900');
+        }
+
+        // --- 3. Date Formatting logic (BD Format DD/MM/YYYY) ---
+        function formatBDDate(dateObj) {
+            let day = dateObj.getDate().toString().padStart(2, '0');
+            let month = (dateObj.getMonth() + 1).toString().padStart(2, '0');
+            let year = dateObj.getFullYear();
+            return `${day}/${month}/${year}`;
+        }
+
+        // --- 4. Logic: Activation Delay (e.g. Join June 10 -> Active July 1 -> Return Aug 1) ---
+        function calculateActivationDates() {
+            const joinInput = document.getElementById('inv-join-date').value;
+            if(!joinInput) return;
+
+            const joinDate = new Date(joinInput);
+            
+            // Activation is 1st of NEXT month
+            const actDate = new Date(joinDate.getFullYear(), joinDate.getMonth() + 1, 1);
+            
+            // First Return is 1st of the month AFTER activation
+            const retDate = new Date(joinDate.getFullYear(), joinDate.getMonth() + 2, 1);
+
+            document.getElementById('disp-act-date').innerText = formatBDDate(actDate);
+            document.getElementById('disp-ret-date').innerText = formatBDDate(retDate);
+        }
+
+        // --- 5. Print Receipt Logic ---
+        function saveAndPrintReceipt() {
+            const name = document.getElementById('inv-name').value;
+            const shares = document.getElementById('inv-shares').value;
+
+            if(!name || !shares) {
+                alert("Please enter Investor Name and Shares first!");
+                return;
+            }
+
+            // Populate Receipt Data
+            document.getElementById('receipt-name').innerText = name;
+            document.getElementById('receipt-shares').innerText = shares;
+            document.getElementById('receipt-date').innerText = formatBDDate(new Date());
+
+            // Switch display for print
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('print-receipt-area').classList.remove('hidden');
+            document.getElementById('print-receipt-area').style.display = 'block';
+
+            window.print(); // Trigger browser print dialog
+
+            // Restore App View after print is closed
+            setTimeout(() => {
+                document.getElementById('print-receipt-area').style.display = 'none';
+                document.getElementById('print-receipt-area').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                alert("Investor Profile Created & Saved as PENDING.");
+                document.getElementById('investor-form').reset();
+                document.getElementById('disp-act-date').innerText = "DD/MM/YYYY";
+                document.getElementById('disp-ret-date').innerText = "DD/MM/YYYY";
+            }, 1000);
+        }
+
+        // --- 6. Profit Calculation Logic (40-20-40) ---
+        function calculateProfit() {
+            const rev = parseFloat(document.getElementById('calc-revenue').value) || 0;
+            const cost = parseFloat(document.getElementById('calc-cost').value) || 0;
+            const net = rev - cost;
+
+            if(net > 0) {
+                document.getElementById('res-net').innerText = net.toLocaleString() + " BDT";
+                document.getElementById('res-inv').innerText = (net * 0.40).toLocaleString() + " BDT";
+                document.getElementById('res-res').innerText = (net * 0.20).toLocaleString() + " BDT";
+                document.getElementById('res-found').innerText = (net * 0.40).toLocaleString() + " BDT";
+            } else {
+                alert("Cost exceeds or equals revenue. No net profit to distribute.");
+                document.getElementById('res-net').innerText = "0 BDT";
+            }
+        }
+
+        // --- 7. Chart Data Generation ---
+        function initCharts() {
+            new Chart(document.getElementById('investorChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Active', 'Pending', 'Closed'],
+                    datasets: [{
+                        data: [124, 12, 4],
+                        backgroundColor: ['#10B981', '#F59E0B', '#EF4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '70%' }
+            });
+
+            new Chart(document.getElementById('growthChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Distributed Returns (BDT)',
+                        data: [100000, 115000, 130000, 150000, 160000, 185000],
+                        backgroundColor:
